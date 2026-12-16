@@ -438,7 +438,7 @@ namespace Auth.Services
                 .ToListAsync();
             if (!examResults.Any())
             {
-                return new NotFoundObjectResult($"No exam results found for exam with id {examId}.");
+                return new OkObjectResult(Array.Empty<ExamResultDto>());
             }
             var resultDtos = examResults.Select(er => new ExamResultDto
             {

@@ -108,8 +108,23 @@ namespace Auth.Services
 
         public async Task<IActionResult> GetExamByTeacherId(Guid id)
         {
-            var exams = await _context.Exams.Where(e => e.TeacherSectionCourse.TeacherId == id).ToListAsync();
-            return new OkObjectResult(new { exams = exams });
+            var exams = await _context.Exams
+                .Where(e => e.TeacherSectionCourse.TeacherId == id)
+                .Select(e => new
+                {
+                    e.ExamID,
+                    e.Title,
+                    e.ExamTypeId,
+                    e.TotalMarks,
+                    e.IsPublished,
+                    e.ExamDate,
+                    e.CreatedAt,
+                    e.UpdatedAt,
+                    e.TeacherSectionCourseId,
+                    HasResults = _context.ExamResults.Any(r => r.ExamId == e.ExamID)
+                })
+                .ToListAsync();
+            return new OkObjectResult(new { exams });
         }
 
 

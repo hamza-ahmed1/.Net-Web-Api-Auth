@@ -248,6 +248,7 @@
             }
 
             [HttpPost("verify-and-reset")]
+            [AllowAnonymous]
             public async Task<IActionResult> VerifyAndReset([FromBody] VerifyAndResetRequestDTO request)
             {
                 // 1. Fetch user by email using UserManager
@@ -268,8 +269,7 @@
 
                 if (!result.Succeeded)
                 {
-                    // Return errors if the new password fails your identity rules (e.g., too short, missing uppercase)
-                    return BadRequest(result.Errors);
+                    return BadRequest(new { message = string.Join(" ", result.Errors.Select(error => error.Description)) });
                 }
 
                 // 5. Clean up your temporary custom code fields

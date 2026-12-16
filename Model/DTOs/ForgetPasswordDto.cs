@@ -19,7 +19,7 @@ namespace Auth.Model.DTOs
         public string VerificationCode { get; set; } = string.Empty;
 
         [Required]
-        [StringLength(100, MinimumLength = 6, ErrorMessage = "New password must be at least 6 characters.")]
+        [StringLength(100, MinimumLength = 8, ErrorMessage = "New password must be at least 8 characters.")]
         public string NewPassword { get; set; } = string.Empty;
     }
 }
