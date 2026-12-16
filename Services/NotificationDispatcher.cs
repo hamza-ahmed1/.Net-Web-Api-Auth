@@ -141,12 +141,15 @@ namespace Auth.Services
                     a.Title,
                     a.Body,
                     a.Priority,
+                    a.SenderId,
                     a.SenderRole,
                     SenderName = a.Sender!.FullName,
                     a.CreatedAt,
                     a.Attempts
                 })
                 .FirstAsync(stoppingToken);
+
+            var subjects = await NotificationService.TeacherSubjectsAsync(db, [job.SenderId], stoppingToken);
 
             // Same payload for every recipient: no recipient lists or other personal data
             var payload = new AnnouncementDto
@@ -157,6 +160,7 @@ namespace Auth.Services
                 Priority = job.Priority.ToString(),
                 SenderName = job.SenderName ?? string.Empty,
                 SenderRole = job.SenderRole,
+                SenderDetail = subjects.GetValueOrDefault(job.SenderId) ?? string.Empty,
                 CreatedAt = DateTime.SpecifyKind(job.CreatedAt, DateTimeKind.Utc),
                 IsRead = false
             };

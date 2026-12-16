@@ -249,6 +249,7 @@ namespace Auth.Services
                     r.Announcement!.Title,
                     r.Announcement.Body,
                     r.Announcement.Priority,
+                    SenderId = r.Announcement.SenderId,
                     SenderName = r.Announcement.Sender!.FullName,
                     r.Announcement.SenderRole,
                     r.Announcement.CreatedAt,
@@ -256,6 +257,10 @@ namespace Auth.Services
                     r.ReadAt
                 })
                 .ToListAsync();
+
+            var subjects = await TeacherSubjectsAsync(
+                _context,
+                rows.Where(r => r.SenderRole == "Teacher").Select(r => r.SenderId));
 
             return new InboxDto
             {
@@ -267,6 +272,7 @@ namespace Auth.Services
                     Priority = r.Priority.ToString(),
                     SenderName = r.SenderName ?? string.Empty,
                     SenderRole = r.SenderRole,
+                    SenderDetail = subjects.GetValueOrDefault(r.SenderId) ?? string.Empty,
                     CreatedAt = AsUtc(r.CreatedAt),
                     IsRead = r.IsRead,
                     ReadAt = AsUtc(r.ReadAt)
@@ -588,6 +594,28 @@ namespace Auth.Services
         private static DateTime AsUtc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
         private static DateTime? AsUtc(DateTime? value) => value.HasValue ? AsUtc(value.Value) : null;
+
+        internal static async Task<Dictionary<string, string>> TeacherSubjectsAsync(
+            ApplicationDbContext db,
+            IEnumerable<string> userIds,
+            CancellationToken cancellationToken = default)
+        {
+            var ids = userIds.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
+            if (ids.Count == 0)
+                return new Dictionary<string, string>();
+
+            var rows = await db.TeacherSectionCourses
+                .AsNoTracking()
+                .Where(a => a.IsActive && a.Teacher != null && ids.Contains(a.Teacher.UserId) && a.Course != null)
+                .Select(a => new { UserId = a.Teacher!.UserId, Name = a.Course!.CourseName })
+                .ToListAsync(cancellationToken);
+
+            return rows
+                .GroupBy(row => row.UserId)
+                .ToDictionary(
+                    group => group.Key,
+                    group => string.Join(", ", group.Select(row => row.Name).Where(name => !string.IsNullOrWhiteSpace(name)).Distinct().OrderBy(name => name)));
+        }
 
         private static bool TryParseEnum<TEnum>(string? value, out TEnum result) where TEnum : struct, Enum
         {

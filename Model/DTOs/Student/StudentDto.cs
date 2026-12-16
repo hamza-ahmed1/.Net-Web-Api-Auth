@@ -64,6 +64,9 @@ namespace Auth.Model.DTOs.Student
         public Guid? CampusId { get; set; }
 
         public DateTime? DateOfBirth { get; set; }
+
+        [Required(ErrorMessage = "CNIC / B-Form is required.")]
+        [RegularExpression(@"^\d{5}-\d{7}-\d$", ErrorMessage = "CNIC / B-Form must look like 12345-1234567-1.")]
         public string CNIC { get; set; } = string.Empty;
     }
 

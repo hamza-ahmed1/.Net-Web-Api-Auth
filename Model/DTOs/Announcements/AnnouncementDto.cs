@@ -9,6 +9,8 @@ namespace Auth.Model.DTOs.Announcements
         public string Priority { get; set; } = string.Empty;
         public string SenderName { get; set; } = string.Empty;
         public string SenderRole { get; set; } = string.Empty;
+        /// <summary>For teachers, the subjects they currently teach. Empty for other roles.</summary>
+        public string SenderDetail { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
         public bool IsRead { get; set; }
         public DateTime? ReadAt { get; set; }
