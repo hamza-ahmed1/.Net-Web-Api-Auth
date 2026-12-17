@@ -19,6 +19,9 @@ namespace Auth.Model.DTOs.Exam
         [Required]
         public Guid TeacherSectionCourseId { get; set; }
 
+        /// <summary>When set, one exam is created for each section assignment.</summary>
+        public List<Guid>? TeacherSectionCourseIds { get; set; }
+
     }
 }
 

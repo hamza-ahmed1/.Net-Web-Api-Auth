@@ -63,7 +63,8 @@ namespace Auth.Data
                     await userManager.UpdateAsync(user);
                 }
 
-                if (!string.IsNullOrEmpty(role) && !await userManager.IsInRoleAsync(user, role))
+                var isHod = await userManager.IsInRoleAsync(user, "HOD");
+                if (!string.IsNullOrEmpty(role) && !await userManager.IsInRoleAsync(user, role) && !(role == "Teacher" && isHod))
                 {
                     var addRoleResult = await userManager.AddToRoleAsync(user, role);
                     if (!addRoleResult.Succeeded)
@@ -253,8 +254,8 @@ namespace Auth.Data
                         : maleFirst[nameIndex % maleFirst.Length];
                     var last = lastNames[(nameIndex * 3) % lastNames.Length];
                     var fullName = $"{first} {last}";
-                    var sectionKey = $"{section.IntermediateClass}{section.SectionName.Replace(" ", "").Replace("(", "").Replace(")", "").Replace("-", "")}";
-                    var email = $"{first.ToLower()}.{last.ToLower()}.{sectionKey.ToLower()}{s}@student.lms.edu.pk";
+                    var studentCode = (++nextStudentCode).ToString();
+                    var email = $"s{studentCode}@student.lms.edu.pk";
                     var (area, city) = cities[nameIndex % cities.Length];
                     var fatherName = $"{fatherFirst[nameIndex % fatherFirst.Length]} {last}";
 
@@ -273,7 +274,7 @@ namespace Auth.Data
                         {
                             StudentId = Guid.NewGuid(),
                             UserId = user.Id,
-                            StudentCode = (++nextStudentCode).ToString(),
+                            StudentCode = studentCode,
                             IsActive = true,
                             DateOfBirth = DateTime.UtcNow.AddYears(-(16 + (nameIndex % 3))).AddDays(nameIndex),
                             EnrollmentDate = DateTime.UtcNow.AddMonths(-2),
@@ -355,13 +356,13 @@ namespace Auth.Data
 
             if (teacherByEmail.TryGetValue("fatima.siddiqui@lms.edu.pk", out var chemTeacher) && FindCourse("Chemistry") is { } chemistry)
             {
-                foreach (var section in allTargetSections)
+                foreach (var section in allTargetSections.Where(s => s.IntermediateClass == "XI"))
                     await EnsureAssignment(chemTeacher, section, chemistry);
             }
 
             if (teacherByEmail.TryGetValue("ali.raza@lms.edu.pk", out var mathTeacher) && FindCourse("Mathematics") is { } mathematics)
             {
-                foreach (var section in preEngSections)
+                foreach (var section in preEngSections.Where(s => s.IntermediateClass == "XI"))
                     await EnsureAssignment(mathTeacher, section, mathematics);
             }
 
@@ -373,31 +374,31 @@ namespace Auth.Data
 
             if (teacherByEmail.TryGetValue("usman.malik@lms.edu.pk", out var engTeacher) && FindCourse("English") is { } english)
             {
-                foreach (var section in allTargetSections)
+                foreach (var section in allTargetSections.Where(s => s.IntermediateClass == "XII"))
                     await EnsureAssignment(engTeacher, section, english);
             }
 
             if (teacherByEmail.TryGetValue("sana.malik@lms.edu.pk", out var urduTeacher) && FindCourse("Urdu") is { } urdu)
             {
-                foreach (var section in allTargetSections)
+                foreach (var section in allTargetSections.Where(s => s.IntermediateClass == "XI"))
                     await EnsureAssignment(urduTeacher, section, urdu);
             }
 
             if (teacherByEmail.TryGetValue("bilal.sheikh@lms.edu.pk", out var csTeacher) && FindCourse("Computer Science") is { } cs)
             {
-                foreach (var section in preEngSections.Where((_, i) => i % 2 == 0))
+                foreach (var section in preEngSections.Where(s => s.IntermediateClass == "XI"))
                     await EnsureAssignment(csTeacher, section, cs);
             }
 
             if (teacherByEmail.TryGetValue("imran.qureshi@lms.edu.pk", out var pstTeacher) && FindCourse("Pakistan Studies") is { } pst)
             {
-                foreach (var section in allTargetSections)
+                foreach (var section in allTargetSections.Where(s => s.IntermediateClass == "XII"))
                     await EnsureAssignment(pstTeacher, section, pst);
             }
 
             if (teacherByEmail.TryGetValue("zainab.hassan@lms.edu.pk", out var islTeacher) && FindCourse("Islamiyat") is { } islamiyat)
             {
-                foreach (var section in allTargetSections)
+                foreach (var section in preEngSections.Where(s => s.IntermediateClass == "XI"))
                     await EnsureAssignment(islTeacher, section, islamiyat);
             }
 

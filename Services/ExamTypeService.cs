@@ -28,7 +28,9 @@ namespace Auth.Services
             }    
             var type = new ExamType
             {
-                Type = dto.Type
+                Type = dto.Type,
+                Description = dto.Description ?? string.Empty,
+                IsActive = dto.IsActive
             };
 
             await _context.ExamTypes.AddAsync(type);
@@ -39,7 +41,7 @@ namespace Auth.Services
         {
             // first check if similar name exists or not:
             var exists = await _context.ExamTypes.FirstOrDefaultAsync(ex => ex.Type == dto.Type);
-            if (exists != null)
+            if (exists != null && exists.ExamTypeId != id)
             {
                 return new BadRequestObjectResult("Same type already exists!");
             }
@@ -48,6 +50,8 @@ namespace Auth.Services
             if (examType != null)
             {
                 examType.Type = dto.Type;
+                examType.Description = dto.Description ?? string.Empty;
+                examType.IsActive = dto.IsActive;
                 await _context.SaveChangesAsync();
 
                 return new OkResult();

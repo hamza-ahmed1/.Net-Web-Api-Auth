@@ -12,8 +12,20 @@ namespace Auth.Model.DTOs.Teachers
         [Required]
         public string Fullname { get; set; } = string.Empty;
         [Required]
+        [RegularExpression(@"^\d{5}-\d{7}-\d$", ErrorMessage = "CNIC must look like 12345-1234567-1.")]
         [StringLength(15)]
         public string CNIC { get; set; } = string.Empty;
+
+        [Required]
+        [RegularExpression(@"^\+92\d{10}$", ErrorMessage = "Phone number must look like (+92) 300-1234567.")]
+        public string PhoneNumber { get; set; } = string.Empty;
+
+        [Required]
+        [RegularExpression(@"^\+92\d{10}$", ErrorMessage = "WhatsApp number must look like (+92) 300-1234567.")]
+        public string WhatsAppNumber { get; set; } = string.Empty;
+
+        [StringLength(300)]
+        public string? PhotoUrl { get; set; }
 
         [Required]
         [StringLength(100)]

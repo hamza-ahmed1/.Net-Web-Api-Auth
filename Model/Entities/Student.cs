@@ -18,6 +18,15 @@ namespace Auth.Model.Entities
         public DateTime EnrollmentDate { get; set; } = DateTime.UtcNow;
         public string CNIC { get; set; } = string.Empty;
 
+        [StringLength(20)]
+        public string WhatsAppNumber { get; set; } = string.Empty;
+
+        [StringLength(300)]
+        public string? PhotoUrl { get; set; }
+
+        /// <summary>Set when the student is moved out of XII. Alumni cannot sign in.</summary>
+        public bool IsAlumni { get; set; }
+
         /// <summary>Institution-issued student code: unique, 1-10 digits (e.g. "2001061").</summary>
         [Required]
         [StringLength(10)]

@@ -41,6 +41,9 @@ namespace Auth.Services
             if (cnicExists)
                 return new BadRequestObjectResult("A teacher with this CNIC already exists.");
 
+            if (await _context.Teachers.AnyAsync(t => t.IdentificationNumber == teacherDto.IdentificationNumber))
+                return new BadRequestObjectResult("A teacher with this identification number already exists.");
+
             if (!await IsActiveDepartmentAsync(teacherDto.DepartmentId))
                 return new BadRequestObjectResult("Choose a valid, active department.");
 
@@ -48,7 +51,8 @@ namespace Auth.Services
             {
                 UserName = teacherDto.Email,
                 Email = teacherDto.Email,
-                FullName = teacherDto.FullName
+                FullName = teacherDto.FullName,
+                PhoneNumber = teacherDto.PhoneNumber
             };
 
             // Generate a random temp password instead of using CNIC (CNIC is not a secret)
@@ -76,6 +80,9 @@ namespace Auth.Services
                 {
                     UserId = user.Id,
                     CNIC = teacherDto.CNIC,
+                    PhoneNumber = teacherDto.PhoneNumber,
+                    WhatsAppNumber = teacherDto.WhatsAppNumber,
+                    PhotoUrl = teacherDto.PhotoUrl,
                     Qualification = teacherDto.Qualification,
                     IdentificationNumber = teacherDto.IdentificationNumber,
                     DepartmentId = teacherDto.DepartmentId,
@@ -126,6 +133,10 @@ namespace Auth.Services
             teacher.Address = teacherDto.Address;
             teacher.IsActive = teacherDto.IsActive;
             teacher.CNIC = teacherDto.CNIC;
+            teacher.PhoneNumber = teacherDto.PhoneNumber;
+            teacher.WhatsAppNumber = teacherDto.WhatsAppNumber;
+            if (!string.IsNullOrWhiteSpace(teacherDto.PhotoUrl)) teacher.PhotoUrl = teacherDto.PhotoUrl;
+            teacher.User.PhoneNumber = teacherDto.PhoneNumber;
             teacher.DateOfBirth = teacherDto.DateOfBirth;
             teacher.DepartmentId = teacherDto.DepartmentId;
             teacher.Salary = teacherDto.Salary;
@@ -183,6 +194,9 @@ namespace Auth.Services
                     Fullname = t.User.FullName,
                     IsActive = t.IsActive,
                     CNIC = t.CNIC,
+                    PhoneNumber = t.PhoneNumber,
+                    WhatsAppNumber = t.WhatsAppNumber,
+                    PhotoUrl = t.PhotoUrl,
                     DateOfBirth = t.DateOfBirth,
                     DepartmentId = t.DepartmentId,
                     Department = t.Department?.Name ?? string.Empty,

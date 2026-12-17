@@ -30,6 +30,9 @@ namespace Auth.Services
             FullName = s.User.FullName,
             Email = s.User.Email,
             PhoneNumber = s.User.PhoneNumber,
+            WhatsAppNumber = s.WhatsAppNumber,
+            PhotoUrl = s.PhotoUrl,
+            IsAlumni = s.IsAlumni,
             DateOfBirth = s.DateOfBirth,
             EnrollmentDate = s.EnrollmentDate,
             CNIC = s.CNIC,
@@ -150,6 +153,7 @@ namespace Auth.Services
         {
             return await _context.Students
                 .AsNoTracking()
+                .Where(s => !s.IsAlumni)
                 .OrderBy(s => s.StudentCode)
                 .Select(ToDto)
                 .ToListAsync();
@@ -299,6 +303,8 @@ namespace Auth.Services
             student.FatherName = dto.FatherName.Trim();
             student.DateOfBirth = dto.DateOfBirth;
             student.CNIC = dto.CNIC;
+            student.WhatsAppNumber = dto.WhatsAppNumber.Trim();
+            student.PhotoUrl = string.IsNullOrWhiteSpace(dto.PhotoUrl) ? student.PhotoUrl : dto.PhotoUrl.Trim();
         }
 
         private static IActionResult DuplicateCode(string code) =>
@@ -442,6 +448,53 @@ namespace Auth.Services
             {
                 FileDownloadName = fileName
             };
+        }
+
+        public async Task<List<StudentDto>> GetAlumni()
+        {
+            return await _context.Students.AsNoTracking().Where(s => s.IsAlumni).OrderBy(s => s.StudentCode).Select(ToDto).ToListAsync();
+        }
+
+        public async Task<IActionResult> MoveClassUp()
+        {
+            var sections = await _context.Sections.Where(s => s.IsActive).ToListAsync();
+            var twelfth = sections.Where(s => s.IntermediateClass == "XII").ToDictionary(s => s.SectionName, s => s);
+            var enrollments = await _context.StudentEnrollments
+                .Include(e => e.Student)
+                .Include(e => e.EnrolledSection)
+                .Where(e => e.IsActive && !e.Student.IsAlumni)
+                .ToListAsync();
+
+            var moved = new List<string>();
+            var alumni = new List<string>();
+            var skipped = new List<string>();
+
+            foreach (var enrollment in enrollments)
+            {
+                var section = enrollment.EnrolledSection;
+                var student = enrollment.Student;
+                if (section.IntermediateClass == "XII")
+                {
+                    enrollment.IsActive = false;
+                    enrollment.WithdrawnDate = DateTime.UtcNow;
+                    student.IsActive = false;
+                    student.IsAlumni = true;
+                    alumni.Add(student.StudentCode);
+                }
+                else if (section.IntermediateClass == "XI")
+                {
+                    if (!twelfth.TryGetValue(section.SectionName, out var next))
+                    {
+                        skipped.Add($"{student.StudentCode} ({section.SectionName})");
+                        continue;
+                    }
+                    enrollment.SectionId = next.SectionId;
+                    moved.Add(student.StudentCode);
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            return new OkObjectResult(new { moved, alumni, skipped });
         }
     }
 }

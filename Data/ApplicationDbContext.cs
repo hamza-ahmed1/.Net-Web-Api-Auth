@@ -34,6 +34,7 @@ namespace Auth.Data
         public DbSet<EmailConfiguration> EmailConfigurations { get; set; }
         public DbSet<Cohort> Cohorts { get; set; }
         public DbSet<Campus> Campuses { get; set; }
+        public DbSet<RoleScreenPermission> RoleScreenPermissions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -151,33 +152,47 @@ namespace Auth.Data
                 .WithMany()
                 .HasForeignKey(th => th.InvoiceId)
                 .OnDelete(DeleteBehavior.Restrict);
+            // Ids match the rows already stored by the first migration. A new Guid here would
+            // make the next migration delete and recreate every role, which breaks user assignments.
             builder.Entity<IdentityRole>().HasData(
         new IdentityRole
         {
+            Id = "020948e0-89af-47f4-8390-f5b981c5efeb",
             Name = "Admin",
             NormalizedName = "ADMIN",
+            ConcurrencyStamp = null
         },
         new IdentityRole
         {
+            Id = "df455b3b-6bad-47b5-ae5a-731c689cb65c",
             Name = "Teacher",
             NormalizedName = "TEACHER",
+            ConcurrencyStamp = null
         },
         new IdentityRole
         {
+            Id = "6573eb0c-a0a9-44c4-ab3e-dd34e27118bb",
             Name = "Student",
             NormalizedName = "STUDENT",
+            ConcurrencyStamp = null
         },
         new IdentityRole
         {
+            Id = "2f26aa8b-039c-41e1-b5cf-c45faea9bc2e",
             Name = "HOD",
             NormalizedName = "HOD",
+            ConcurrencyStamp = null
         },
         new IdentityRole
         {
+            Id = "c25e4412-77d1-45a6-ad10-9fc3d536f7ba",
             Name = "CourseCoordinator",
             NormalizedName = "COURSECOORDINATOR",
+            ConcurrencyStamp = null
         }
             );
+
+            builder.Entity<ExamType>().Property(type => type.IsActive).HasDefaultValue(true);
 
             builder.Entity<Announcement>()
                 .Property(a => a.Title)
@@ -244,6 +259,14 @@ namespace Auth.Data
             .IsUnique();
 
         // A department in use cannot be deleted; deactivate it instead
+        builder.Entity<Teacher>()
+            .HasIndex(t => t.IdentificationNumber)
+            .IsUnique();
+
+        builder.Entity<RoleScreenPermission>()
+            .HasIndex(p => new { p.RoleName, p.Screen })
+            .IsUnique();
+
         builder.Entity<Teacher>()
             .HasOne(t => t.Department)
             .WithMany(d => d.Teachers)

@@ -10,7 +10,6 @@
     using Microsoft.EntityFrameworkCore;
     using Org.BouncyCastle.Crypto.Generators;
     using System.Security.Claims;
-    using System.Security.Cryptography;
     namespace Auth.Controllers
     {
         [ApiController]
@@ -23,15 +22,16 @@
             private readonly SignInManager<ApplicationUser> _signInManager;
             private readonly ITokenService _tokenService;
             private readonly ApplicationDbContext _db;
+            private readonly IConfiguration _configuration;
 
-            public AuthController(UserManager<ApplicationUser> userManager, ITokenService tokenService, ApplicationDbContext db, SignInManager<ApplicationUser> signInManager, IEmailService emailService)
+            public AuthController(UserManager<ApplicationUser> userManager, ITokenService tokenService, ApplicationDbContext db, SignInManager<ApplicationUser> signInManager, IEmailService emailService, IConfiguration configuration)
             {
                 _userManager = userManager;
                 _tokenService = tokenService;
                 _db = db;
                 _signInManager = signInManager;
                 _emailService = emailService;
-
+                _configuration = configuration;
             }
 
             [HttpPost("register")]
@@ -61,7 +61,12 @@
             [AllowAnonymous]
             public async Task<IActionResult> Login(LoginDto dto)
             {
-                var user = await _userManager.FindByEmailAsync(dto.Email);
+                if (string.IsNullOrWhiteSpace(dto.LoginId))
+                {
+                    return Unauthorized(new { message = "Invalid credentials" });
+                }
+
+                var user = await FindUserByLoginIdAsync(dto.LoginId);
                 if (user == null)
                 {
                     return Unauthorized(new { message = "Invalid credentials" });
@@ -211,40 +216,62 @@
             }
             [HttpPost("send-reset-code")]
             [AllowAnonymous]
-            public async Task<IActionResult> SendResetCode([FromBody] SendCodeRequestDTO request)
+            public Task<IActionResult> SendResetCode([FromBody] SendCodeRequestDTO request) => SendResetLink(request);
+
+            [HttpPost("send-reset-link")]
+            [AllowAnonymous]
+            public async Task<IActionResult> SendResetLink([FromBody] SendCodeRequestDTO request)
             {
-                // 1. Locate the user in your database
-                 var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
-                 if (user == null) return NotFound("User not found.");
+                const string sent = "A link has been sent to your email.";
+                var user = await _userManager.FindByEmailAsync(request.Email);
+                if (user == null || string.IsNullOrWhiteSpace(user.Email))
+                {
+                    return Ok(new { message = sent });
+                }
 
-                // 2. Generate a secure, 6-digit numeric string
-                string sixDigitCode = RandomNumberGenerator.GetInt32(100000, 999999).ToString();
-
-                // 3. Save code & short lifespan (e.g., 15 minutes) to the user record
-                 user.ResetCode = sixDigitCode;
-                 user.ResetCodeExpiry = DateTime.UtcNow.AddMinutes(15);
-                 await _db.SaveChangesAsync();
-
-                // 4. Construct a professional HTML verification template
-                string htmlMessage = $@"
+                var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+                var publicUrl = _configuration["App:PublicUrl"] ?? "http://localhost:3000";
+                var link = $"{publicUrl.TrimEnd('/')}/reset-password?email={Uri.EscapeDataString(user.Email)}&token={Uri.EscapeDataString(token)}";
+                var htmlMessage = $@"
                 <div style='font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;'>
-                    <h3 style='color: #2D3748; margin-bottom: 5px;'>Eduverse Account Recovery</h3>
-                    <p style='color: #4A5568; font-size: 14px;'>Use the verification code below to complete your password reset request. This code is active for 15 minutes.</p>
-                    <div style='background-color: #EDF2F7; padding: 15px; border-radius: 6px; font-size: 28px; font-weight: bold; letter-spacing: 4px; text-align: center; color: #2B6CB0; margin: 20px 0;'>
-                        {sixDigitCode}
-                    </div>
-                    <p style='color: #718096; font-size: 12px;'>If you did not request this change, please safely disregard this notice.</p>
+                    <h3 style='color: #11633A; margin-bottom: 5px;'>TCF Campus password reset</h3>
+                    <p style='color: #4A5568; font-size: 14px;'>Use the link below to choose a new password. It stays active for 1 hour.</p>
+                    <p style='margin: 20px 0;'><a href='{link}' style='color: #16834A;'>Reset your password</a></p>
+                    <p style='color: #718096; font-size: 12px;'>If you did not request this change, you can ignore this email.</p>
                 </div>";
 
                 try
                 {
-                    await _emailService.SendEmailAsync(request.Email, "Your Eduverse Reset Code", htmlMessage);
-                    return Ok("Verification code sent successfully.");
+                    await _emailService.SendEmailAsync(user.Email, "Reset your TCF Campus password", htmlMessage);
                 }
-                catch (Exception ex)
+                catch
                 {
-                    return StatusCode(500, $"SMTP Dispatch Error: {ex.Message}");
+                    // The response stays the same so an unknown address is not distinguishable from a sent link.
                 }
+
+                return Ok(new { message = sent });
+            }
+
+            [HttpPost("reset-password")]
+            [AllowAnonymous]
+            public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordLinkDto request)
+            {
+                var user = await _userManager.FindByEmailAsync(request.Email);
+                if (user == null)
+                {
+                    return BadRequest(new { message = "This reset link is invalid or has expired." });
+                }
+
+                var result = await _userManager.ResetPasswordAsync(user, request.Token, request.NewPassword);
+                if (!result.Succeeded)
+                {
+                    return BadRequest(new { message = string.Join(" ", result.Errors.Select(error => error.Description)) });
+                }
+
+                user.ResetCode = string.Empty;
+                user.ResetCodeExpiry = null;
+                await _userManager.UpdateAsync(user);
+                return Ok(new { message = "Your password has been changed successfully. You can now log in." });
             }
 
             [HttpPost("verify-and-reset")]
@@ -285,6 +312,28 @@
 
         private Task<bool> IsInactiveStudentAsync(string userId) =>
             _db.Students.AnyAsync(s => s.UserId == userId && !s.IsActive);
+
+        private async Task<ApplicationUser?> FindUserByLoginIdAsync(string loginId)
+        {
+            if (loginId.Contains('@'))
+            {
+                return await _userManager.FindByEmailAsync(loginId);
+            }
+
+            var studentUserId = await _db.Students.Where(s => s.StudentCode == loginId).Select(s => s.UserId).FirstOrDefaultAsync();
+            if (!string.IsNullOrEmpty(studentUserId))
+            {
+                return await _userManager.FindByIdAsync(studentUserId);
+            }
+
+            var teacherUserId = await _db.Teachers.Where(t => t.IdentificationNumber == loginId).Select(t => t.UserId).FirstOrDefaultAsync();
+            if (!string.IsNullOrEmpty(teacherUserId))
+            {
+                return await _userManager.FindByIdAsync(teacherUserId);
+            }
+
+            return null;
+        }
 
         /// <summary>Mobile apps can't keep the httpOnly refresh cookie, so they opt in to receiving the token in the body.</summary>
         private bool IsMobileClient() =>

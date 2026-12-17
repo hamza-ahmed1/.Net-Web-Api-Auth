@@ -1,9 +1,11 @@
 using Auth.Data;
+using Auth.Security;
 using Auth.Hubs;
 using Auth.Model.Entities;
 using Auth.Services;
 using Auth.Services.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +28,11 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 })
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
+
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+{
+    options.TokenLifespan = TimeSpan.FromHours(1);
+});
 
 builder.Services.AddAuthentication(options =>
 {
@@ -79,6 +86,7 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
 });
+builder.Services.AddSingleton<IAuthorizationHandler, CustomRoleAuthorizationHandler>();
 
 
 builder.Services.AddScoped<ITokenService, TokenService>();
@@ -157,7 +165,9 @@ builder.Services.AddControllers()
 var app = builder.Build();
 
 app.UseCors("SpaPolicy");
+app.UseStaticFiles();
 app.UseAuthentication();
+app.UseMiddleware<CustomRoleAccessMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHub<NotificationHub>(NotificationHub.Path);

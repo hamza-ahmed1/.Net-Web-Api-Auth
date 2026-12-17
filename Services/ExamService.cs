@@ -20,6 +20,34 @@ namespace Auth.Services
         // Create Exam:
         public async Task<IActionResult> CreateExam(CreateExamDto examDto)
         {
+            var assignmentIds = examDto.TeacherSectionCourseIds is { Count: > 0 }
+                ? examDto.TeacherSectionCourseIds.Distinct().ToList()
+                : new List<Guid> { examDto.TeacherSectionCourseId };
+            if (assignmentIds.Count > 1)
+            {
+                var created = new List<Guid>();
+                foreach (var assignmentId in assignmentIds)
+                {
+                    var copy = new CreateExamDto
+                    {
+                        Title = examDto.Title,
+                        ExamTypeId = examDto.ExamTypeId,
+                        TotalMarks = examDto.TotalMarks,
+                        IsPublished = examDto.IsPublished,
+                        ExamDate = examDto.ExamDate,
+                        TeacherSectionCourseId = assignmentId
+                    };
+                    var result = await CreateExam(copy);
+                    if (result is OkObjectResult ok && ok.Value is not null)
+                    {
+                        var id = ok.Value.GetType().GetProperty("examId")?.GetValue(ok.Value);
+                        if (id is Guid guid) created.Add(guid);
+                    }
+                }
+                return new OkObjectResult(new { examIds = created });
+            }
+
+            examDto.TeacherSectionCourseId = assignmentIds[0];
             // check validity of teacher
             var tscExists = await _context.TeacherSectionCourses.FirstOrDefaultAsync(t => t.TeacherSectionCourseId == examDto.TeacherSectionCourseId);
             if (tscExists==null)

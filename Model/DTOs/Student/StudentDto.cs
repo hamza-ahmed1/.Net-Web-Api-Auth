@@ -25,6 +25,9 @@ namespace Auth.Model.DTOs.Student
         /// <summary>"Active" or "Inactive", for display.</summary>
         public string Status => IsActive ? "Active" : "Inactive";
         public string? PhoneNumber { get; set; }
+        public string WhatsAppNumber { get; set; } = string.Empty;
+        public string? PhotoUrl { get; set; }
+        public bool IsAlumni { get; set; }
         public DateTime? DateOfBirth { get; set; }
         public DateTime EnrollmentDate { get; set; }
         public string CNIC { get; set; } = string.Empty;
@@ -42,8 +45,15 @@ namespace Auth.Model.DTOs.Student
         public string StudentCode { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Phone number is required.")]
-        [RegularExpression(@"^\+?[0-9][0-9\- ]{8,14}[0-9]$", ErrorMessage = "Enter a valid phone number, e.g. 0300-1234567.")]
+        [RegularExpression(@"^\+92\d{10}$", ErrorMessage = "Phone number must look like (+92) 300-1234567.")]
         public string PhoneNumber { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "WhatsApp number is required.")]
+        [RegularExpression(@"^\+92\d{10}$", ErrorMessage = "WhatsApp number must look like (+92) 300-1234567.")]
+        public string WhatsAppNumber { get; set; } = string.Empty;
+
+        [StringLength(300)]
+        public string? PhotoUrl { get; set; }
 
         [Required(ErrorMessage = "Father's name is required.")]
         [StringLength(100)]

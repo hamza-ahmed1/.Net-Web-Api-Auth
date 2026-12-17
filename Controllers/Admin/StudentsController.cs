@@ -23,6 +23,14 @@ namespace Auth.Controllers
         public async Task<IActionResult> CreateStudent([FromBody] StudentCreateDto dto)
             => await _studentService.CreateStudent(dto);
 
+        [HttpGet("alumni")]
+        [Authorize(Roles = "Admin,HOD")]
+        public async Task<IActionResult> GetAlumni() => Ok(await _studentService.GetAlumni());
+
+        [HttpPost("move-class-up")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> MoveClassUp() => await _studentService.MoveClassUp();
+
         [HttpGet]
         [Authorize(Roles = "Admin,HOD,Teacher")]
         public async Task<IActionResult> GetAllStudents()

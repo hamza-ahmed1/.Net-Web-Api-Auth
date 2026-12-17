@@ -16,6 +16,8 @@ namespace Auth.Services.Interfaces
 
         Task<IActionResult> GetstudentDetailsBySectionID(Guid sectionId);
         Task<IActionResult> ExportStudentsToExcel();
+        Task<List<StudentDto>> GetAlumni();
+        Task<IActionResult> MoveClassUp();
 
     }
 }

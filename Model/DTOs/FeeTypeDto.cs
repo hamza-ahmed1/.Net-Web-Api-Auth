@@ -30,9 +30,8 @@ namespace Auth.Model.DTOs
         [RegularExpression("^(month|year|one-time)$", ErrorMessage = "A fee is charged per month, per year or one time.")]
         public string Per { get; set; }            // "month", "year", "one-time"
 
-        [Required(ErrorMessage = "Academic term is required.")]
-        [StringLength(50, ErrorMessage = "Academic term can be at most 50 characters.")]
-        public string AcademicTerm { get; set; }    // "Fall-2026" — prevents recurring-fee ambiguity
+        [StringLength(50)]
+        public string AcademicTerm { get; set; } = string.Empty;
 
         [RegularExpression("^[A-Z]{3}$", ErrorMessage = "Currency must be a 3-letter code such as PKR.")]
         public string Currency { get; set; } = "PKR";

@@ -22,4 +22,17 @@ namespace Auth.Model.DTOs
         [StringLength(100, MinimumLength = 8, ErrorMessage = "New password must be at least 8 characters.")]
         public string NewPassword { get; set; } = string.Empty;
     }
+
+    public class ResetPasswordLinkDto
+    {
+        [Required, EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [Required]
+        public string Token { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(100, MinimumLength = 8, ErrorMessage = "New password must be at least 8 characters.")]
+        public string NewPassword { get; set; } = string.Empty;
+    }
 }

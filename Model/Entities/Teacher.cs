@@ -11,6 +11,15 @@ public class Teacher
     [StringLength(15)]
     public string CNIC { get; set; } = string.Empty;
 
+    [StringLength(20)]
+    public string PhoneNumber { get; set; } = string.Empty;
+
+    [StringLength(20)]
+    public string WhatsAppNumber { get; set; } = string.Empty;
+
+    [StringLength(300)]
+    public string? PhotoUrl { get; set; }
+
     [Required]
     [StringLength(100)]
     public string Qualification { get; set; } = string.Empty;
