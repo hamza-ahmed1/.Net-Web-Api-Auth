@@ -18,6 +18,8 @@ namespace Auth.Services.Interfaces
         Task<IActionResult> ExportStudentsToExcel();
         Task<List<StudentDto>> GetAlumni();
         Task<IActionResult> MoveClassUp();
+        Task<IActionResult> PromoteStudent(Guid studentId, Guid sectionId);
+        Task<IActionResult> SendPasswordReset(Guid studentId);
 
     }
 }

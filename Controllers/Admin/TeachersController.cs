@@ -109,6 +109,11 @@ namespace Auth.Controllers.Admin
 
         // endpoint to promote teacher to HOD
 
+        [HttpPost("reset-password/{teacherId}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ResetPassword(Guid teacherId)
+            => await _teacherService.SendPasswordReset(teacherId);
+
         [HttpPost("promotion/{teacherId}")]
         public async Task<IActionResult> TeacherToHOD(Guid teacherId)
         {

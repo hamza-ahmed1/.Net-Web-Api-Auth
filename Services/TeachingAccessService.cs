@@ -23,6 +23,11 @@ namespace Auth.Services
                 t.TeacherSectionCourseId == teacherSectionCourseId && t.Teacher != null && t.Teacher.UserId == userId);
         }
 
+        public Task<bool> AssignmentExistsAsync(Guid teacherSectionCourseId)
+        {
+            return _context.TeacherSectionCourses.AnyAsync(t => t.TeacherSectionCourseId == teacherSectionCourseId);
+        }
+
         public Task<bool> OwnsExamAsync(string userId, Guid examId)
         {
             return _context.Exams.AnyAsync(e =>

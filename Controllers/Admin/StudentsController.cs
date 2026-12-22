@@ -6,6 +6,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Auth.Controllers
 {
+    public class PromoteStudentDto
+    {
+        public Guid SectionId { get; set; }
+    }
+
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
@@ -30,6 +35,16 @@ namespace Auth.Controllers
         [HttpPost("move-class-up")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> MoveClassUp() => await _studentService.MoveClassUp();
+
+        [HttpPost("{studentId:guid}/promote")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Promote(Guid studentId, [FromBody] PromoteStudentDto dto)
+            => await _studentService.PromoteStudent(studentId, dto.SectionId);
+
+        [HttpPost("{studentId:guid}/reset-password")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ResetPassword(Guid studentId)
+            => await _studentService.SendPasswordReset(studentId);
 
         [HttpGet]
         [Authorize(Roles = "Admin,HOD,Teacher")]

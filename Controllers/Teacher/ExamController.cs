@@ -30,8 +30,16 @@ namespace Auth.Controllers.Teacher
         [Authorize(Roles = "HOD,Teacher")]
         public async Task<IActionResult> CreateExam([FromBody] CreateExamDto examDto)
         {
-            if (!await _access.OwnsAssignmentAsync(CurrentUserId, examDto.TeacherSectionCourseId))
-                return NotYourCourse();
+            var assignmentIds = examDto.TeacherSectionCourseIds is { Count: > 0 }
+                ? examDto.TeacherSectionCourseIds.Distinct().ToList()
+                : new List<Guid> { examDto.TeacherSectionCourseId };
+            foreach (var assignmentId in assignmentIds)
+            {
+                var allowed = User.IsInRole("HOD")
+                    ? await _access.AssignmentExistsAsync(assignmentId)
+                    : await _access.OwnsAssignmentAsync(CurrentUserId, assignmentId);
+                if (!allowed) return NotYourCourse();
+            }
 
             try
             {

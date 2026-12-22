@@ -32,6 +32,7 @@ namespace Auth.Security
                 ("/api/cohorts", "Cohorts"),
                 ("/api/campuses", "Campuses"),
                 ("/api/roles", "Roles"),
+                ("/api/users", "User Management"),
                 ("/api/notifications", "Notifications"),
                 ("/hubs/notifications", "Notifications"),
                 ("/api/dashboard", "Dashboard"),

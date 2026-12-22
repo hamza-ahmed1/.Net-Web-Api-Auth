@@ -14,11 +14,13 @@ namespace Auth.Services
     {
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly PasswordLinkService _passwordLinks;
 
-        public StudentService(ApplicationDbContext applicationDbContext, UserManager<ApplicationUser> userManager)
+        public StudentService(ApplicationDbContext applicationDbContext, UserManager<ApplicationUser> userManager, PasswordLinkService passwordLinks)
         {
             _context = applicationDbContext;
             _userManager = userManager;
+            _passwordLinks = passwordLinks;
         }
 
         /// <summary>Single projection used by every read so all endpoints return the same student shape.</summary>
@@ -95,7 +97,7 @@ namespace Auth.Services
                         FullName = studentCreateDto.FullName.Trim()
                     };
 
-                    var result = await _userManager.CreateAsync(applicationUser, "DefaultPassword123!");
+                    var result = await _userManager.CreateAsync(applicationUser, PasswordLinkService.NewPassword());
                     if (!result.Succeeded)
                     {
                         await transaction.RollbackAsync();
@@ -134,7 +136,8 @@ namespace Auth.Services
                     await _context.SaveChangesAsync();
                     await transaction.CommitAsync();
 
-                    return new OkObjectResult(await GetDtoAsync(student.StudentId));
+                    var emailSent = await _passwordLinks.SendAsync(applicationUser, firstTime: true);
+                    return new OkObjectResult(new { student = await GetDtoAsync(student.StudentId), emailSent });
                 }
                 catch (DbUpdateException ex) when (IsUniqueCodeViolation(ex))
                 {
@@ -457,8 +460,6 @@ namespace Auth.Services
 
         public async Task<IActionResult> MoveClassUp()
         {
-            var sections = await _context.Sections.Where(s => s.IsActive).ToListAsync();
-            var twelfth = sections.Where(s => s.IntermediateClass == "XII").ToDictionary(s => s.SectionName, s => s);
             var enrollments = await _context.StudentEnrollments
                 .Include(e => e.Student)
                 .Include(e => e.EnrolledSection)
@@ -473,28 +474,41 @@ namespace Auth.Services
             {
                 var section = enrollment.EnrolledSection;
                 var student = enrollment.Student;
-                if (section.IntermediateClass == "XII")
-                {
-                    enrollment.IsActive = false;
-                    enrollment.WithdrawnDate = DateTime.UtcNow;
-                    student.IsActive = false;
-                    student.IsAlumni = true;
-                    alumni.Add(student.StudentCode);
-                }
-                else if (section.IntermediateClass == "XI")
-                {
-                    if (!twelfth.TryGetValue(section.SectionName, out var next))
-                    {
-                        skipped.Add($"{student.StudentCode} ({section.SectionName})");
-                        continue;
-                    }
-                    enrollment.SectionId = next.SectionId;
-                    moved.Add(student.StudentCode);
-                }
+                if (section.IntermediateClass != "XII") continue;
+                enrollment.IsActive = false;
+                enrollment.WithdrawnDate = DateTime.UtcNow;
+                student.IsActive = false;
+                student.IsAlumni = true;
+                alumni.Add(student.StudentCode);
             }
 
             await _context.SaveChangesAsync();
             return new OkObjectResult(new { moved, alumni, skipped });
+        }
+
+        public async Task<IActionResult> PromoteStudent(Guid studentId, Guid sectionId)
+        {
+            var enrollment = await _context.StudentEnrollments
+                .Include(e => e.EnrolledSection)
+                .FirstOrDefaultAsync(e => e.StudentId == studentId && e.IsActive);
+            if (enrollment == null) return new NotFoundObjectResult(new { message = "Active enrollment not found." });
+            if (enrollment.EnrolledSection.IntermediateClass != "XI")
+                return new BadRequestObjectResult(new { message = "Only a first-year student can be promoted." });
+
+            var section = await _context.Sections.FirstOrDefaultAsync(s => s.SectionId == sectionId && s.IsActive && s.IntermediateClass == "XII");
+            if (section == null) return new BadRequestObjectResult(new { message = "Choose an active second-year section." });
+
+            enrollment.SectionId = section.SectionId;
+            await _context.SaveChangesAsync();
+            return new OkObjectResult(new { message = "Student promoted." });
+        }
+
+        public async Task<IActionResult> SendPasswordReset(Guid studentId)
+        {
+            var student = await _context.Students.Include(s => s.User).FirstOrDefaultAsync(s => s.StudentId == studentId);
+            if (student?.User == null) return new NotFoundObjectResult(new { message = "Student not found." });
+            var sent = await _passwordLinks.SendAsync(student.User, firstTime: false);
+            return new OkObjectResult(new { emailSent = sent, message = sent ? "A reset link was sent." : "The email could not be sent." });
         }
     }
 }

@@ -106,6 +106,7 @@ builder.Services.AddScoped<IInvoiceService, InvoiceService>();
 builder.Services.AddScoped<ITransactionService, TransactionService>();
 builder.Services.AddScoped<IApplicableFeeService, ApplicableFeeService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<PasswordLinkService>();
 builder.Services.AddScoped<IEmailSettingsService, EmailSettingsService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<FeeAccessService>();

@@ -6,8 +6,6 @@ using ClosedXML.Excel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Cryptography;
-
 namespace Auth.Services
 {
     public class TeacherService : ITeacherService
@@ -15,15 +13,18 @@ namespace Auth.Services
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly ILogger<TeacherService> _logger;
+        private readonly PasswordLinkService _passwordLinks;
 
         public TeacherService(
             ApplicationDbContext context,
             UserManager<ApplicationUser> userManager,
-            ILogger<TeacherService> logger)
+            ILogger<TeacherService> logger,
+            PasswordLinkService passwordLinks)
         {
             _context = context;
             _userManager = userManager;
             _logger = logger;
+            _passwordLinks = passwordLinks;
         }
 
         public async Task<IActionResult> RegisterTeacher(CreateTeacherDto teacherDto)
@@ -56,7 +57,7 @@ namespace Auth.Services
             };
 
             // Generate a random temp password instead of using CNIC (CNIC is not a secret)
-            var tempPassword = GenerateTemporaryPassword();
+            var tempPassword = PasswordLinkService.NewPassword();
 
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -98,11 +99,13 @@ namespace Auth.Services
 
                 await transaction.CommitAsync();
 
+                var emailSent = await _passwordLinks.SendAsync(user, firstTime: true);
                 return new OkObjectResult(new
                 {
                     Message = "Teacher registered successfully.",
                     UserId = user.Id,
-                    UserEmail = user.Email 
+                    UserEmail = user.Email,
+                    EmailSent = emailSent
                 });
             }
             catch (Exception ex)
@@ -375,11 +378,12 @@ namespace Auth.Services
             return _context.Departments.AnyAsync(d => d.DepartmentId == departmentId && d.IsActive);
         }
 
-        private static string GenerateTemporaryPassword()
+        public async Task<IActionResult> SendPasswordReset(Guid teacherId)
         {
-            var randomPart = Convert.ToBase64String(RandomNumberGenerator.GetBytes(6))
-                .Replace("+", "").Replace("/", "").Replace("=", "");
-            return "Password@123";
+            var teacher = await _context.Teachers.Include(t => t.User).FirstOrDefaultAsync(t => t.Teacher_Id == teacherId);
+            if (teacher?.User == null) return new NotFoundObjectResult(new { message = "Teacher not found." });
+            var sent = await _passwordLinks.SendAsync(teacher.User, firstTime: false);
+            return new OkObjectResult(new { emailSent = sent, message = sent ? "A reset link was sent." : "The email could not be sent." });
         }
 
 

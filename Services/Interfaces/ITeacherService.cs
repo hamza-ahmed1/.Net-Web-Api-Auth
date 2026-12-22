@@ -15,6 +15,7 @@ namespace Auth.Services.Interfaces
 
         public Task<Teacher> GetTeacherByID(Guid teacher_id);
         public Task<bool> RestoreTeacher(Guid teacherId);
+        public Task<IActionResult> SendPasswordReset(Guid teacherId);
         public Task<IActionResult> PromoteToHOD(Guid teacherId);
         public Task<IActionResult> DemoteToTeacher(Guid teacherId);
 
