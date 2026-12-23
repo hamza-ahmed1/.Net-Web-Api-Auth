@@ -35,15 +35,15 @@ namespace Auth.Services
             // Check duplicate email
             var existingUser = await _userManager.FindByEmailAsync(teacherDto.Email);
             if (existingUser != null)
-                return new BadRequestObjectResult("A user with this email already exists.");
+                return new BadRequestObjectResult(new { message = "A user with this email already exists." });
 
             // Check duplicate CNIC
             var cnicExists = await _context.Teachers.AnyAsync(t => t.CNIC == teacherDto.CNIC);
             if (cnicExists)
-                return new BadRequestObjectResult("A teacher with this CNIC already exists.");
+                return new BadRequestObjectResult(new { message = "A teacher with this CNIC already exists." });
 
             if (await _context.Teachers.AnyAsync(t => t.IdentificationNumber == teacherDto.IdentificationNumber))
-                return new BadRequestObjectResult("A teacher with this identification number already exists.");
+                return new BadRequestObjectResult(new { message = "A teacher with this identification number already exists." });
 
             if (!await IsActiveDepartmentAsync(teacherDto.DepartmentId))
                 return new BadRequestObjectResult("Choose a valid, active department.");

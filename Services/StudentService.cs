@@ -67,12 +67,12 @@ namespace Auth.Services
                 .Include(s => s.User)
                 .FirstOrDefaultAsync(f => f.User != null && f.User.Email == studentCreateDto.Email);
 
-            if (exists != null)
-                return new ConflictObjectResult("Student with this email already exists.");
+            if (exists != null || await _userManager.FindByEmailAsync(studentCreateDto.Email) != null)
+                return new ConflictObjectResult(new { message = "A student with this email already exists." });
 
             var sectionExists = await _context.Sections.AnyAsync(s => s.SectionId == studentCreateDto.SectionId);
             if (!sectionExists)
-                return new BadRequestObjectResult("Section does not exist.");
+                return new BadRequestObjectResult(new { message = "Section does not exist." });
 
             if (!await IsActiveDepartmentAsync(studentCreateDto.DepartmentId))
                 return new BadRequestObjectResult("Choose a valid, active department.");
