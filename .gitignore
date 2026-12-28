@@ -361,3 +361,10 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Terraform / local secrets
+*.tfstate*
+*.tfvars
+.terraform/
+.env
+!.terraform.lock.hcl

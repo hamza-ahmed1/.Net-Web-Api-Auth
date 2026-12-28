@@ -1,0 +1,15 @@
+aws_region                  = "us-east-1"
+aws_profile                 = "lms"
+project_name                = "lms-backend"
+instance_type               = "t3.small"
+github_org                  = "hamza-ahmed1"
+github_repo                 = ".Net-Web-Api-Auth"
+github_org_id               = "106343759"
+github_repo_id              = "1325084692"
+github_branch               = "master"
+create_github_oidc_provider = true
+frontend_origin             = "https://lms-tcf.vercel.app"
+admin_username              = "lms.admin@gmail.com"
+budget_limit_usd            = 30
+budget_alert_emails         = ["you@example.com"]
+log_retention_days          = 7
