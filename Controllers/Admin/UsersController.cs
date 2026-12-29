@@ -1,4 +1,5 @@
 using Auth.Model.Entities;
+using Auth.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -13,11 +14,13 @@ namespace Auth.Controllers.Admin
     {
         private readonly UserManager<ApplicationUser> _users;
         private readonly RoleManager<IdentityRole> _roles;
+        private readonly PasswordLinkService _passwordLinks;
 
-        public UsersController(UserManager<ApplicationUser> users, RoleManager<IdentityRole> roles)
+        public UsersController(UserManager<ApplicationUser> users, RoleManager<IdentityRole> roles, PasswordLinkService passwordLinks)
         {
             _users = users;
             _roles = roles;
+            _passwordLinks = passwordLinks;
         }
 
         [HttpGet]
@@ -38,6 +41,55 @@ namespace Auth.Controllers.Admin
                 });
             }
             return Ok(rows);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateStaffUserDto dto)
+        {
+            var fullName = dto.FullName?.Trim() ?? string.Empty;
+            var email = dto.Email?.Trim() ?? string.Empty;
+            var role = dto.Role?.Trim() ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(fullName))
+                return BadRequest(new { message = "Enter the user name." });
+            if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
+                return BadRequest(new { message = "Enter a valid email." });
+            if (string.IsNullOrWhiteSpace(role) || !await _roles.RoleExistsAsync(role))
+                return BadRequest(new { message = "Choose a role that exists." });
+            if (role is "Student" or "Teacher" or "HOD")
+                return BadRequest(new { message = "Choose a staff role. Students, teachers, and HOD are added on their own screens." });
+
+            if (await _users.FindByEmailAsync(email) != null)
+                return BadRequest(new { message = "A user with this email already exists." });
+
+            var user = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+                EmailConfirmed = true,
+                FullName = fullName
+            };
+
+            var createResult = await _users.CreateAsync(user, PasswordLinkService.NewPassword());
+            if (!createResult.Succeeded)
+                return BadRequest(new { message = string.Join(" ", createResult.Errors.Select(error => error.Description)) });
+
+            var roleResult = await _users.AddToRoleAsync(user, role);
+            if (!roleResult.Succeeded)
+            {
+                await _users.DeleteAsync(user);
+                return BadRequest(new { message = string.Join(" ", roleResult.Errors.Select(error => error.Description)) });
+            }
+
+            var emailSent = await _passwordLinks.SendAsync(user, firstTime: true);
+            return Ok(new
+            {
+                id = user.Id,
+                fullName = user.FullName,
+                email = user.Email,
+                roles = await _users.GetRolesAsync(user),
+                emailSent
+            });
         }
 
         [HttpPut("{id}/role")]
@@ -70,6 +122,13 @@ namespace Auth.Controllers.Admin
 
     public class SetRoleDto
     {
+        public string Role { get; set; } = string.Empty;
+    }
+
+    public class CreateStaffUserDto
+    {
+        public string FullName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
         public string Role { get; set; } = string.Empty;
     }
 }
