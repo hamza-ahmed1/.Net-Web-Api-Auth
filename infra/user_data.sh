@@ -7,6 +7,9 @@ systemctl enable --now docker
 systemctl enable --now nginx
 
 mkdir -p /usr/local/lib/docker/cli-plugins /opt/lms /var/lib/lms/sql /var/lib/lms/keys /var/lib/lms/uploads
+chown -R 10001:0 /var/lib/lms/sql
+chown -R 1654:0 /var/lib/lms/keys /var/lib/lms/uploads
+chmod -R u+rwX /var/lib/lms/sql /var/lib/lms/keys /var/lib/lms/uploads
 curl -fsSL "https://github.com/docker/compose/releases/download/v2.32.4/docker-compose-linux-x86_64" -o /usr/local/lib/docker/cli-plugins/docker-compose
 chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
 
@@ -119,6 +122,8 @@ services:
 COMPOSE
 
 cd /opt/lms
+chown -R 10001:0 /var/lib/lms/sql
+chown -R 1654:0 /var/lib/lms/keys /var/lib/lms/uploads
 docker compose --env-file /opt/lms/.env pull db || true
 if docker compose --env-file /opt/lms/.env pull api; then
   docker compose --env-file /opt/lms/.env up -d

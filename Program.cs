@@ -139,7 +139,7 @@ builder.Services.AddHostedService<NotificationDispatcher>();
 // Websites allowed to call the API (with the refresh-token cookie). Exact origins plus patterns, both from
 // configuration, so a new frontend domain can be added in Azure without a code change
 // (e.g. app setting Cors__AllowedOrigins__1 = https://your-site.example).
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? new[] { "http://localhost:3000" };
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? new[] { "http://localhost:3000","https://lms-tcf.vercel.app" };
 var allowedOriginPatterns = (builder.Configuration.GetSection("Cors:AllowedOriginPatterns").Get<string[]>() ?? Array.Empty<string>())
     .Select(pattern => new Regex(pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100)))
     .ToArray();
